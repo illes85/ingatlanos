@@ -18,6 +18,8 @@ set search_path = ''
 as $$
   select case
     when p_email is null or position('@' in p_email) = 0 then null
+    -- „+”-szal kezdődő címnél a levágás üres nevet adna (idegen címek ütköznének), ezért marad az eredeti.
+    when split_part(trim(p_email), '+', 1) = '' then lower(trim(p_email))
     else
       case when split_part(lower(trim(p_email)), '@', 2) in ('gmail.com', 'googlemail.com')
            then replace(split_part(split_part(lower(trim(p_email)), '@', 1), '+', 1), '.', '') || '@gmail.com'
@@ -81,6 +83,9 @@ begin
   if char_length(trim(p_name)) < 2 then
     raise exception 'invalid_name' using errcode = '22023';
   end if;
+
+  -- A hívó profilsorát zároljuk, hogy párhuzamos hívásokkal se legyen átléphető az alábbi korlát.
+  perform 1 from public.profiles p where p.id = v_user for update;
 
   -- Egy felhasználó legfeljebb 3 szervezetnek lehet tulajdonosa (különben sok Start-szervezettel kredit gyűjthető).
   if (select count(*) from public.memberships m where m.user_id = v_user and m.role = 'owner' and m.status = 'active') >= 3 then

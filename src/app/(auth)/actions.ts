@@ -15,6 +15,7 @@ export type AuthErrorKey =
   | "invalidEmail"
   | "nameRequired"
   | "generic"
+  | "orgLimit"
   | "demoDisabled"
   | "callback";
 
@@ -117,6 +118,6 @@ export async function createOrganization(_: AuthFormState, formData: FormData): 
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_organization", { p_name: name, p_type: type });
-  if (error) return { error: "generic" };
+  if (error) return { error: error.message === "org_limit" ? "orgLimit" : "generic" };
   redirect("/ma");
 }

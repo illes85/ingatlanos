@@ -124,6 +124,7 @@
       "weakPassword": "A jelszó legyen legalább 8 karakter.",
       "invalidEmail": "Adj meg egy érvényes e-mail-címet.",
       "nameRequired": "Add meg a neved.",
+      "orgLimit": "Legfeljebb 3 szervezetnek lehetsz a tulajdonosa.",
       "generic": "Valami nem sikerült. Próbáld újra egy perc múlva.",
       "demoDisabled": "A demó belépés ebben a környezetben ki van kapcsolva.",
       "callback": "A belépési link lejárt vagy érvénytelen. Kérj újat."

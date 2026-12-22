@@ -1188,6 +1188,15 @@ describe("csomagok, kredit és fizetés (D-037…D-040)", () => {
       const fourth = await client.rpc("create_organization", { p_name: "Próba teszt négy", p_type: "individual" });
       expect(fourth.error?.message).toBe("org_limit");
 
+      // Párhuzamos hívásokkal sem léphető át a korlát.
+      await admin.from("organizations").delete().in("id", orgIds.splice(0));
+      const burst = await Promise.all(
+        Array.from({ length: 6 }, (_, i) => client.rpc("create_organization", { p_name: `Próba roham ${i}`, p_type: "individual" })),
+      );
+      orgIds.push(...burst.filter((r) => !r.error).map((r) => r.data!));
+      expect(orgIds).toHaveLength(3);
+      expect(burst.filter((r) => r.error).every((r) => r.error!.message === "org_limit")).toBe(true);
+
       // A trial_claims kliensről (bejelentkezve és névtelenül) semmilyen művelettel nem érhető el: jogosultsági hiba (42501).
       for (const c of [client, anon]) {
         const t = c.from("trial_claims" as never);
