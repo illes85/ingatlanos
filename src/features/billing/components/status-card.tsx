@@ -34,7 +34,12 @@ export async function StatusCard({ ctx, overview, mock }: { ctx: AppContext; ove
         <p className="text-13 text-ink-3">{t("renews", { date: formatDate(sub.periodEnd) })}</p>
       ) : null}
 
-      {limit !== null ? (
+      {limit !== null && activeListingLimit(ctx.effectivePlan) === null ? (
+        <div className="flex flex-col gap-2">
+          <span className="text-13 font-semibold">{t("limitTrial", { used: overview.activeListings })}</span>
+          {overLimit ? <p className="text-12 text-warning-text">{t("limitTrialOver", { limit })}</p> : null}
+        </div>
+      ) : limit !== null ? (
         <div className="flex flex-col gap-2">
           <span className="text-13 font-semibold">{t("limitUsed", { used: overview.activeListings, limit })}</span>
           <ProgressBar value={Math.min(100, (overview.activeListings / limit) * 100)} label={t("limitUsed", { used: overview.activeListings, limit })} />

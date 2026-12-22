@@ -1465,7 +1465,7 @@
     "ai_buyer_matching_reasons": "Párosítás AI indoklással",
     "ai_valuation_report": "AI értékbecslő riport (PDF)",
     "ai_listing_presentation": "Megbízásszerző prezentáció",
-    "ai_lead_scoring": "Lead-pontozás, „Ma kit hívj”",
+    "ai_lead_scoring": "Lead-pontozás",
     "ai_call_list": "„Ma kit hívj” lista",
     "ai_voice_notes": "Hangjegyzet → CRM",
     "ai_followup_sequences": "AI utókövetési szekvenciák",
@@ -1530,6 +1530,8 @@
       "cancelNo": "Mégsem",
       "mockNotice": "Teszt mód: nincs valódi fizetés. A csomagváltás azonnal, szimulálva történik.",
       "limitUsed": "Aktív ingatlan: {used} / {limit}",
+      "limitTrial": "Aktív ingatlan: {used} (a próbaidő alatt korlátlan)",
+      "limitTrialOver": "A próba után a Start csomagban {limit} aktív ingatlan lehet. A meglévők megmaradnak, új hirdetés csak a limit alatt aktiválható.",
       "limitOver": "A Start csomagban {limit} aktív ingatlan lehet. A meglévők megmaradnak, új hirdetés csak a limit alatt aktiválható."
     },
     "result": {

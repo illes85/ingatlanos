@@ -24,11 +24,12 @@ export type Database = {
           id: string
           occurred_at: string
           organization_id: string
-          payload: Json
+          payload: NonNullable<Json>
           property_id: string | null
           title: string
           type: Database["public"]["Enums"]["activity_type"]
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           body?: string | null
@@ -38,7 +39,7 @@ export type Database = {
           id?: string
           occurred_at?: string
           organization_id: string
-          payload?: Json
+          payload?: NonNullable<Json>
           property_id?: string | null
           title: string
           type: Database["public"]["Enums"]["activity_type"]
@@ -52,7 +53,7 @@ export type Database = {
           id?: string
           occurred_at?: string
           organization_id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           property_id?: string | null
           title?: string
           type?: Database["public"]["Enums"]["activity_type"]
@@ -109,6 +110,7 @@ export type Database = {
           output_tokens: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cost_usd?: number
           created_at?: string
@@ -160,9 +162,10 @@ export type Database = {
           entity_id: string | null
           entity_type: string | null
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           organization_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -170,7 +173,7 @@ export type Database = {
           entity_id?: string | null
           entity_type?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           organization_id?: string | null
         }
         Update: {
@@ -180,7 +183,7 @@ export type Database = {
           entity_id?: string | null
           entity_type?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           organization_id?: string | null
         }
         Relationships: [
@@ -211,6 +214,7 @@ export type Database = {
           received_at: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           event_id: string
           id?: string
@@ -231,64 +235,15 @@ export type Database = {
           received_at?: string
           type?: string
         }
-        Relationships: []
-      }
-      subscriptions: {
-        Row: {
-          billing_interval: Database["public"]["Enums"]["billing_interval"]
-          cancel_at_period_end: boolean
-          canceled_at: string | null
-          created_at: string
-          current_period_end: string | null
-          current_period_start: string | null
-          id: string
-          organization_id: string
-          plan: Database["public"]["Enums"]["plan_tier"]
-          provider: Database["public"]["Enums"]["billing_provider"]
-          provider_customer_id: string | null
-          provider_subscription_id: string | null
-          provider_synced_at: string | null
-          seats: number
-          status: Database["public"]["Enums"]["subscription_status"]
-          updated_at: string
-        }
-        Insert: {
-          billing_interval?: Database["public"]["Enums"]["billing_interval"]
-          cancel_at_period_end?: boolean
-          canceled_at?: string | null
-          created_at?: string
-          current_period_end?: string | null
-          current_period_start?: string | null
-          id?: string
-          organization_id: string
-          plan: Database["public"]["Enums"]["plan_tier"]
-          provider: Database["public"]["Enums"]["billing_provider"]
-          provider_customer_id?: string | null
-          provider_subscription_id?: string | null
-          provider_synced_at?: string | null
-          seats?: number
-          status?: Database["public"]["Enums"]["subscription_status"]
-          updated_at?: string
-        }
-        Update: {
-          billing_interval?: Database["public"]["Enums"]["billing_interval"]
-          cancel_at_period_end?: boolean
-          canceled_at?: string | null
-          created_at?: string
-          current_period_end?: string | null
-          current_period_start?: string | null
-          id?: string
-          organization_id?: string
-          plan?: Database["public"]["Enums"]["plan_tier"]
-          provider?: Database["public"]["Enums"]["billing_provider"]
-          provider_customer_id?: string | null
-          provider_subscription_id?: string | null
-          provider_synced_at?: string | null
-          seats?: number
-          status?: Database["public"]["Enums"]["subscription_status"]
-          updated_at?: string
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "billing_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       calendar_events: {
         Row: {
@@ -310,6 +265,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           all_day?: boolean
           contact_id?: string | null
@@ -404,6 +360,7 @@ export type Database = {
           pct: number
           role: Database["public"]["Enums"]["split_role"]
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           amount: number
@@ -465,6 +422,7 @@ export type Database = {
           status: Database["public"]["Enums"]["commission_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           currency?: string
@@ -553,6 +511,7 @@ export type Database = {
           tags: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           anonymized_at?: string | null
           company?: string | null
@@ -561,7 +520,7 @@ export type Database = {
           deleted_at?: string | null
           email?: string | null
           first_name?: string
-          full_name?: string | null
+          full_name?: never
           gdpr_consent_at?: string | null
           gdpr_consent_scope?: string[]
           gdpr_notice_version?: string | null
@@ -592,7 +551,7 @@ export type Database = {
           deleted_at?: string | null
           email?: string | null
           first_name?: string
-          full_name?: string | null
+          full_name?: never
           gdpr_consent_at?: string | null
           gdpr_consent_scope?: string[]
           gdpr_notice_version?: string | null
@@ -641,8 +600,8 @@ export type Database = {
       }
       credit_ledger: {
         Row: {
-          created_at: string
           ai_usage_id: string | null
+          created_at: string
           created_by: string | null
           delta: number
           delta_purchased: number
@@ -651,9 +610,10 @@ export type Database = {
           reason: string
           ref_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          created_at?: string
           ai_usage_id?: string | null
+          created_at?: string
           created_by?: string | null
           delta: number
           delta_purchased?: number
@@ -663,8 +623,8 @@ export type Database = {
           ref_id?: string | null
         }
         Update: {
-          created_at?: string
           ai_usage_id?: string | null
+          created_at?: string
           created_by?: string | null
           delta?: number
           delta_purchased?: number
@@ -674,6 +634,13 @@ export type Database = {
           ref_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "credit_ledger_ai_usage_id_fkey"
+            columns: ["ai_usage_id"]
+            isOneToOne: false
+            referencedRelation: "ai_usage"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "credit_ledger_created_by_fkey"
             columns: ["created_by"]
@@ -700,6 +667,7 @@ export type Database = {
           organization_id: string
           to_stage: Database["public"]["Enums"]["deal_stage"]
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           changed_by?: string | null
@@ -764,6 +732,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           closed_at?: string | null
@@ -856,6 +825,7 @@ export type Database = {
           updated_at: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           body?: string
@@ -893,7 +863,7 @@ export type Database = {
           contact_id: string | null
           created_at: string
           created_by: string | null
-          data: Json
+          data: NonNullable<Json>
           deal_id: string | null
           id: string
           kind: Database["public"]["Enums"]["document_kind"]
@@ -905,11 +875,12 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contact_id?: string | null
           created_at?: string
           created_by?: string | null
-          data?: Json
+          data?: NonNullable<Json>
           deal_id?: string | null
           id?: string
           kind: Database["public"]["Enums"]["document_kind"]
@@ -925,7 +896,7 @@ export type Database = {
           contact_id?: string | null
           created_at?: string
           created_by?: string | null
-          data?: Json
+          data?: NonNullable<Json>
           deal_id?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["document_kind"]
@@ -1007,6 +978,7 @@ export type Database = {
           updated_at: string
           urgent: boolean
         }
+        ComputedFields: never
         Insert: {
           ai_score?: number | null
           ai_score_reason?: string | null
@@ -1096,6 +1068,7 @@ export type Database = {
           organization_id: string | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category: string
@@ -1136,6 +1109,7 @@ export type Database = {
           sample_size: number
           source: string
         }
+        ComputedFields: never
         Insert: {
           avg_price_per_sqm: number
           city: string
@@ -1170,6 +1144,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1217,6 +1192,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1275,6 +1251,7 @@ export type Database = {
           updated_at: string
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           buyer_contact_id?: string | null
@@ -1371,13 +1348,14 @@ export type Database = {
           name: string
           plan: Database["public"]["Enums"]["plan_tier"]
           property_seq: number
-          settings: Json
+          settings: NonNullable<Json>
           slug: string
           trial_ends_at: string | null
           trial_plan: Database["public"]["Enums"]["plan_tier"] | null
           type: Database["public"]["Enums"]["org_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ai_credit_balance?: number
           ai_credit_monthly?: number
@@ -1392,7 +1370,7 @@ export type Database = {
           name: string
           plan?: Database["public"]["Enums"]["plan_tier"]
           property_seq?: number
-          settings?: Json
+          settings?: NonNullable<Json>
           slug: string
           trial_ends_at?: string | null
           trial_plan?: Database["public"]["Enums"]["plan_tier"] | null
@@ -1413,7 +1391,7 @@ export type Database = {
           name?: string
           plan?: Database["public"]["Enums"]["plan_tier"]
           property_seq?: number
-          settings?: Json
+          settings?: NonNullable<Json>
           slug?: string
           trial_ends_at?: string | null
           trial_plan?: Database["public"]["Enums"]["plan_tier"] | null
@@ -1435,6 +1413,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active_organization_id?: string | null
           avatar_path?: string | null
@@ -1529,6 +1508,7 @@ export type Database = {
           visibility: Database["public"]["Enums"]["record_visibility"]
           year_built: number | null
         }
+        ComputedFields: never
         Insert: {
           address_visibility?: Database["public"]["Enums"]["address_visibility"]
           area_sqm?: number | null
@@ -1568,13 +1548,13 @@ export type Database = {
           parking?: string | null
           postal_code?: string | null
           price: number
-          price_per_sqm?: number | null
+          price_per_sqm?: never
           property_type: Database["public"]["Enums"]["property_type"]
           public_enabled?: boolean
           public_slug?: string | null
           responsible_agent_id?: string | null
           rooms?: number | null
-          search_text?: string | null
+          search_text?: never
           seller_contact_id?: string | null
           status?: Database["public"]["Enums"]["property_status"]
           status_changed_at?: string
@@ -1627,13 +1607,13 @@ export type Database = {
           parking?: string | null
           postal_code?: string | null
           price?: number
-          price_per_sqm?: number | null
+          price_per_sqm?: never
           property_type?: Database["public"]["Enums"]["property_type"]
           public_enabled?: boolean
           public_slug?: string | null
           responsible_agent_id?: string | null
           rooms?: number | null
-          search_text?: string | null
+          search_text?: never
           seller_contact_id?: string | null
           status?: Database["public"]["Enums"]["property_status"]
           status_changed_at?: string
@@ -1687,6 +1667,7 @@ export type Database = {
           property_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           commission_fixed?: number | null
           commission_pct?: number | null
@@ -1737,6 +1718,7 @@ export type Database = {
           storage_path: string | null
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -1797,6 +1779,7 @@ export type Database = {
           sent_at: string
           sent_by: string | null
         }
+        ComputedFields: never
         Insert: {
           channel?: string
           contact_id: string
@@ -1874,6 +1857,7 @@ export type Database = {
           updated_at: string
           urgency: Database["public"]["Enums"]["urgency"]
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           area?: unknown
@@ -1960,6 +1944,7 @@ export type Database = {
           status: Database["public"]["Enums"]["showing_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           buyer_contact_id?: string | null
@@ -2041,6 +2026,72 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          billing_interval: Database["public"]["Enums"]["billing_interval"]
+          cancel_at_period_end: boolean
+          canceled_at: string | null
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          id: string
+          organization_id: string
+          plan: Database["public"]["Enums"]["plan_tier"]
+          provider: Database["public"]["Enums"]["billing_provider"]
+          provider_customer_id: string | null
+          provider_subscription_id: string | null
+          provider_synced_at: string | null
+          seats: number
+          status: Database["public"]["Enums"]["subscription_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_interval?: Database["public"]["Enums"]["billing_interval"]
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          organization_id: string
+          plan: Database["public"]["Enums"]["plan_tier"]
+          provider: Database["public"]["Enums"]["billing_provider"]
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
+          provider_synced_at?: string | null
+          seats?: number
+          status?: Database["public"]["Enums"]["subscription_status"]
+          updated_at?: string
+        }
+        Update: {
+          billing_interval?: Database["public"]["Enums"]["billing_interval"]
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          organization_id?: string
+          plan?: Database["public"]["Enums"]["plan_tier"]
+          provider?: Database["public"]["Enums"]["billing_provider"]
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
+          provider_synced_at?: string | null
+          seats?: number
+          status?: Database["public"]["Enums"]["subscription_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           assignee_id: string | null
@@ -2060,6 +2111,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assignee_id?: string | null
           completed_at?: string | null
@@ -2141,6 +2193,25 @@ export type Database = {
           },
         ]
       }
+      trial_claims: {
+        Row: {
+          claimed_at: string
+          email_normalized: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          email_normalized?: string | null
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          email_normalized?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -2166,43 +2237,11 @@ export type Database = {
         Returns: string
       }
       billing_plan_config: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active_listing_limit: number
           monthly_credits_per_seat: number
           plan: Database["public"]["Enums"]["plan_tier"]
-        }[]
-      }
-      grant_credits: {
-        Args: {
-          p_amount: number
-          p_created_by?: string
-          p_org: string
-          p_reason: string
-          p_ref_id: string
-        }
-        Returns: boolean
-      }
-      grant_monthly_credits_if_due: { Args: { p_org: string }; Returns: boolean }
-      my_trial_available: { Args: never; Returns: boolean }
-      spend_credits: {
-        Args: {
-          p_amount: number
-          p_cost_usd?: number
-          p_feature: string
-          p_input_tokens?: number
-          p_is_mock?: boolean
-          p_model?: string
-          p_org: string
-          p_output_tokens?: number
-          p_ref_id?: string
-          p_user: string
-        }
-        Returns: {
-          monthly_left: number
-          purchased_left: number
-          replayed: boolean
-          usage_id: string
         }[]
       }
       contact_directory: {
@@ -2238,10 +2277,45 @@ export type Database = {
         }[]
       }
       get_public_property: { Args: { p_slug: string }; Returns: Json }
-      my_commission_goal: { Args: never; Returns: number }
+      grant_credits: {
+        Args: {
+          p_amount: number
+          p_created_by?: string
+          p_org: string
+          p_reason: string
+          p_ref_id: string
+        }
+        Returns: boolean
+      }
+      grant_monthly_credits_if_due: {
+        Args: { p_org: string }
+        Returns: boolean
+      }
+      my_commission_goal: { Args: Record<PropertyKey, never>; Returns: number }
+      my_trial_available: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_property_cover: {
         Args: { p_media: string; p_property: string }
         Returns: undefined
+      }
+      spend_credits: {
+        Args: {
+          p_amount: number
+          p_cost_usd?: number
+          p_feature: string
+          p_input_tokens?: number
+          p_is_mock?: boolean
+          p_model?: string
+          p_org: string
+          p_output_tokens?: number
+          p_ref_id?: string
+          p_user: string
+        }
+        Returns: {
+          monthly_left: number
+          purchased_left: number
+          replayed: boolean
+          usage_id: string
+        }[]
       }
       submit_public_inquiry: {
         Args: {
@@ -2281,6 +2355,8 @@ export type Database = {
         | "task"
         | "listing"
       address_visibility: "exact" | "street" | "area"
+      billing_interval: "month" | "year"
+      billing_provider: "mock" | "stripe"
       commission_status: "expected" | "earned" | "invoiced" | "paid"
       contact_role:
         | "seller"
@@ -2355,10 +2431,7 @@ export type Database = {
         | "withdrawn"
         | "expired"
       org_type: "individual" | "office"
-      billing_interval: "month" | "year"
-      billing_provider: "mock" | "stripe"
       plan_tier: "start" | "pro" | "pro_ai" | "office"
-      subscription_status: "incomplete" | "active" | "past_due" | "canceled"
       pmt_status: "not_started" | "in_progress" | "completed" | "expired"
       property_status:
         | "draft"
@@ -2380,6 +2453,7 @@ export type Database = {
       risk_level: "low" | "medium" | "high"
       showing_status: "scheduled" | "completed" | "cancelled" | "no_show"
       split_role: "listing" | "selling" | "referral"
+      subscription_status: "incomplete" | "active" | "past_due" | "canceled"
       task_priority: "low" | "normal" | "high"
       task_status: "open" | "done"
       transaction_type: "sale" | "rent"
@@ -2527,6 +2601,8 @@ export const Constants = {
         "listing",
       ],
       address_visibility: ["exact", "street", "area"],
+      billing_interval: ["month", "year"],
+      billing_provider: ["mock", "stripe"],
       commission_status: ["expected", "earned", "invoiced", "paid"],
       contact_role: [
         "seller",
@@ -2602,10 +2678,7 @@ export const Constants = {
       offer_kind: ["offer", "counter"],
       offer_status: ["pending", "accepted", "rejected", "withdrawn", "expired"],
       org_type: ["individual", "office"],
-      billing_interval: ["month", "year"],
-      billing_provider: ["mock", "stripe"],
       plan_tier: ["start", "pro", "pro_ai", "office"],
-      subscription_status: ["incomplete", "active", "past_due", "canceled"],
       pmt_status: ["not_started", "in_progress", "completed", "expired"],
       property_status: [
         "draft",
@@ -2629,6 +2702,7 @@ export const Constants = {
       risk_level: ["low", "medium", "high"],
       showing_status: ["scheduled", "completed", "cancelled", "no_show"],
       split_role: ["listing", "selling", "referral"],
+      subscription_status: ["incomplete", "active", "past_due", "canceled"],
       task_priority: ["low", "normal", "high"],
       task_status: ["open", "done"],
       transaction_type: ["sale", "rent"],
@@ -2636,3 +2710,4 @@ export const Constants = {
     },
   },
 } as const
+
