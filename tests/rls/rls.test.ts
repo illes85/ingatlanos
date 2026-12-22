@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { DEMO_ACCOUNTS } from "@/config/demo";
+import type { PlanTier } from "@/lib/auth/session";
 
 config({ path: ".env.local" });
 
@@ -980,5 +981,234 @@ describe("1. fázis záró szigorítás (D-036)", () => {
     expect(cover.error).not.toBeNull();
     const unknownSlug = await anon.rpc("get_public_property", { p_slug: "nincs-ilyen-link-12345" });
     expect(unknownSlug.error).toBeNull();
+  });
+});
+
+describe("csomagok, kredit és fizetés (D-037…D-040)", () => {
+  const svc = () => createClient<Database>(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+
+  it("a csomag, a kredit és a próbaidő oszlopait az owner sem írhatja", async () => {
+    for (const patch of [{ plan: "office" }, { ai_credit_balance: 99999 }, { ai_credit_purchased: 99999 }, { ai_credit_monthly: 99999 }, { trial_plan: "office" }, { trial_ends_at: "2099-01-01T00:00:00Z" }, { ai_credit_period_granted: 0 }]) {
+      const res = await owner.client.from("organizations").update(patch as never).eq("id", kapuOrgId);
+      expect(res.error, JSON.stringify(patch)).not.toBeNull();
+    }
+    const name = await owner.client.from("organizations").update({ settings: {} }).eq("id", kapuOrgId).select("id");
+    expect(name.error).toBeNull();
+  });
+
+  it("az előfizetést csak az owner olvashatja, és senki nem írhatja kliensről", async () => {
+    const forOwner = await owner.client.from("subscriptions").select("id");
+    expect(forOwner.error).toBeNull();
+    for (const c of [agent, assistant, solo]) {
+      const res = await c.client.from("subscriptions").select("id").eq("organization_id", kapuOrgId);
+      expect(res.data ?? []).toHaveLength(0);
+    }
+    const write = await owner.client.from("subscriptions").insert({ organization_id: kapuOrgId, plan: "office", provider: "mock", status: "active" });
+    expect(write.error).not.toBeNull();
+  });
+
+  it("a számlázási események kliensről nem érhetők el", async () => {
+    for (const c of [owner, agent]) {
+      const res = await c.client.from("billing_events").select("id");
+      expect(res.error).not.toBeNull();
+    }
+  });
+
+  it("a kreditnaplóba és az AI-naplóba kliens nem írhat", async () => {
+    const ledger = await owner.client.from("credit_ledger").insert({ organization_id: kapuOrgId, delta: 1000, reason: "adjustment" });
+    expect(ledger.error).not.toBeNull();
+    const usage = await owner.client.from("ai_usage").insert({ organization_id: kapuOrgId, feature: "ai.listing_writer", credits: 0 });
+    expect(usage.error).not.toBeNull();
+  });
+
+  it("a kredit- és csomagfüggvények kliensről nem hívhatók (owner, ügynök, névtelen sem)", async () => {
+    for (const c of [owner.client, agent.client, anon]) {
+      const spend = await c.rpc("spend_credits", { p_org: kapuOrgId, p_amount: 1, p_feature: "ai.listing_writer", p_user: owner.userId });
+      expect(spend.error).not.toBeNull();
+      const grant = await c.rpc("grant_credits", { p_org: kapuOrgId, p_amount: 500, p_reason: "purchase", p_ref_id: crypto.randomUUID() });
+      expect(grant.error).not.toBeNull();
+      const plan = await c.rpc("apply_plan_change", { p_org: kapuOrgId, p_plan: "office", p_interval: "month", p_seats: 1, p_status: "active", p_provider: "mock" });
+      expect(plan.error).not.toBeNull();
+      const monthly = await c.rpc("grant_monthly_credits_if_due", { p_org: kapuOrgId });
+      expect(monthly.error).not.toBeNull();
+      const config = await c.rpc("billing_plan_config");
+      expect(config.error).not.toBeNull();
+    }
+  });
+
+  it("az SQL-ben tükrözött limitek és keretek egyeznek a TS-konfiggal", async () => {
+    const { PLAN_LIMITS } = await import("@/config/plans");
+    const { data, error } = await svc().rpc("billing_plan_config");
+    expect(error).toBeNull();
+    for (const row of data!) {
+      expect(row.active_listing_limit).toBe(PLAN_LIMITS[row.plan as PlanTier].activeListings);
+      expect(row.monthly_credits_per_seat).toBe(PLAN_LIMITS[row.plan as PlanTier].aiCreditsMonthly);
+    }
+  });
+
+  it("Starton a 16. aktív ingatlan nem vehető fel, a piszkozat igen, fizetős csomagnál nincs limit", async () => {
+    const admin = svc();
+    const { data: org } = await admin
+      .from("organizations")
+      .insert({ name: "Limit teszt iroda", type: "individual", slug: `limit-teszt-${Date.now()}`, plan: "start" })
+      .select("id")
+      .single();
+    try {
+      const base = { organization_id: org!.id, title: "Limit teszt", property_type: "flat" as const, price: 1, city: "Budapest" };
+      const rows = Array.from({ length: 15 }, (_, i) => ({ ...base, code: `L-${i}`, status: "active" as const }));
+      expect((await admin.from("properties").insert(rows)).error).toBeNull();
+
+      const sixteenth = await admin.from("properties").insert({ ...base, code: "L-16", status: "active" });
+      expect(sixteenth.error?.message).toBe("plan_limit_reached");
+
+      const draft = await admin.from("properties").insert({ ...base, code: "L-17", status: "draft" }).select("id").single();
+      expect(draft.error).toBeNull();
+      const activate = await admin.from("properties").update({ status: "active" }).eq("id", draft.data!.id);
+      expect(activate.error?.message).toBe("plan_limit_reached");
+
+      const upgrade = await admin.rpc("apply_plan_change", { p_org: org!.id, p_plan: "pro", p_interval: "month", p_seats: 1, p_status: "active", p_provider: "mock" });
+      expect(upgrade.error).toBeNull();
+      expect((await admin.from("properties").update({ status: "active" }).eq("id", draft.data!.id)).error).toBeNull();
+    } finally {
+      await admin.from("organizations").delete().eq("id", org!.id);
+    }
+  });
+
+  it("a kredit nem megy negatívba, az ismételt vásárlás és költés idempotens, a napló egyezik az egyenleggel", async () => {
+    const admin = svc();
+    const { data: org } = await admin
+      .from("organizations")
+      .insert({ name: "Kredit teszt iroda", type: "individual", slug: `kredit-teszt-${Date.now()}`, plan: "pro", ai_credit_balance: 10, ai_credit_monthly: 50, ai_credit_period_granted: 50 })
+      .select("id")
+      .single();
+    try {
+      const id = org!.id;
+      const ref = crypto.randomUUID();
+      const first = await admin.rpc("grant_credits", { p_org: id, p_amount: 200, p_reason: "purchase", p_ref_id: ref });
+      const second = await admin.rpc("grant_credits", { p_org: id, p_amount: 200, p_reason: "purchase", p_ref_id: ref });
+      expect([first.data, second.data]).toEqual([true, false]);
+
+      const tooMuch = await admin.rpc("spend_credits", { p_org: id, p_amount: 9999, p_feature: "ai.listing_writer", p_user: null as never });
+      expect(tooMuch.error?.message).toBe("insufficient_credits");
+
+      const spendRef = crypto.randomUUID();
+      const a = await admin.rpc("spend_credits", { p_org: id, p_amount: 30, p_feature: "ai.listing_writer", p_user: null as never, p_ref_id: spendRef });
+      const b = await admin.rpc("spend_credits", { p_org: id, p_amount: 30, p_feature: "ai.listing_writer", p_user: null as never, p_ref_id: spendRef });
+      expect(a.data![0].replayed).toBe(false);
+      expect(b.data![0].replayed).toBe(true);
+      // Előbb a havi zseb fogy (10), a maradék a vásárolt zsebből.
+      expect(a.data![0]).toMatchObject({ monthly_left: 0, purchased_left: 180 });
+
+      // A napló összege a nyitó egyenleg (10) és a mozgások után egyezik a két zseb összegével.
+      const { data: now } = await admin.from("organizations").select("ai_credit_balance, ai_credit_purchased").eq("id", id).single();
+      const { data: ledger } = await admin.from("credit_ledger").select("delta, delta_purchased").eq("organization_id", id);
+      expect(ledger!.reduce((sum, r) => sum + r.delta, 0) + 10).toBe(now!.ai_credit_balance + now!.ai_credit_purchased);
+      expect(ledger!.reduce((sum, r) => sum + r.delta_purchased, 0)).toBe(now!.ai_credit_purchased);
+    } finally {
+      await admin.from("organizations").delete().eq("id", org!.id);
+    }
+  });
+
+  it("csomagváltás: idegen előfizetés, második élő előfizetés, elavult esemény és fel-le-fel váltás", async () => {
+    const admin = svc();
+    const mk = async (slug: string) =>
+      (await admin.from("organizations").insert({ name: `Váltás ${slug}`, type: "individual", slug: `${slug}-${Date.now()}`, plan: "start", ai_credit_balance: 10, ai_credit_monthly: 10, ai_credit_period_granted: 10 }).select("id").single()).data!.id;
+    const a = await mk("a");
+    const b = await mk("b");
+    try {
+      const change = (org: string, plan: "pro" | "pro_ai", extra: Record<string, unknown> = {}) =>
+        admin.rpc("apply_plan_change", { p_org: org, p_plan: plan, p_interval: "month", p_seats: 1, p_status: "active", p_provider: "stripe", p_provider_subscription_id: `sub_${org}`, ...extra } as never);
+      expect((await change(a, "pro")).error).toBeNull();
+
+      // egy másik szervezet nem hivatkozhat az előfizetésre
+      const mismatch = await admin.rpc("apply_plan_change", { p_org: b, p_plan: "pro", p_interval: "month", p_seats: 1, p_status: "active", p_provider: "stripe", p_provider_subscription_id: `sub_${a}` });
+      expect(mismatch.error?.message).toBe("subscription_org_mismatch");
+
+      // második élő előfizetés ugyanarra a szervezetre
+      const second = await admin.rpc("apply_plan_change", { p_org: a, p_plan: "pro_ai", p_interval: "month", p_seats: 1, p_status: "active", p_provider: "stripe", p_provider_subscription_id: "sub_masodik" });
+      expect(second.error?.message).toBe("subscription_conflict");
+
+      // elavult (régebbi) esemény nem írja felül az újabbat
+      expect((await change(a, "pro_ai", { p_synced_at: "2030-01-02T00:00:00Z" })).error).toBeNull();
+      expect((await change(a, "pro", { p_synced_at: "2030-01-01T00:00:00Z" })).error).toBeNull();
+      expect((await admin.from("organizations").select("plan").eq("id", a).single()).data!.plan).toBe("pro_ai");
+
+      // fel-le-fel váltás ugyanabban a hónapban nem gyűjt további kreditet
+      const afterUp = (await admin.from("organizations").select("ai_credit_balance").eq("id", a).single()).data!.ai_credit_balance;
+      await change(a, "pro", { p_synced_at: "2030-01-03T00:00:00Z" });
+      await change(a, "pro_ai", { p_synced_at: "2030-01-04T00:00:00Z" });
+      const afterRound = (await admin.from("organizations").select("ai_credit_balance").eq("id", a).single()).data!.ai_credit_balance;
+      expect(afterRound).toBeLessThanOrEqual(afterUp);
+    } finally {
+      await admin.from("organizations").delete().in("id", [a, b]);
+    }
+  });
+
+  it("az ügynök sem a kreditnaplót, sem a csomagváltás audit-sorát nem olvassa", async () => {
+    const ledger = await agent.client.from("credit_ledger").select("id");
+    expect(ledger.data ?? []).toHaveLength(0);
+    const audit = await agent.client.from("audit_log").select("id").eq("action", "plan_change");
+    expect(audit.data ?? []).toHaveLength(0);
+  });
+
+  it("felhasználónként egyetlen próba, szervezetszám-korlát, a trial_claims kliensről semmilyen úton nem érhető el (D-041)", async () => {
+    const admin = svc();
+    const email = `trial-${Date.now()}@kulcs-demo.test`;
+    const { data: created } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    const userId = created.user!.id;
+    const { client } = await signIn(email);
+    const orgIds: string[] = [];
+    try {
+      expect((await client.rpc("my_trial_available")).data).toBe(true);
+
+      // Párhuzamos hívás: pontosan egy szervezet kaphat próbát.
+      const [first, second] = await Promise.all([
+        client.rpc("create_organization", { p_name: "Próba teszt egy", p_type: "individual" }),
+        client.rpc("create_organization", { p_name: "Próba teszt kettő", p_type: "individual" }),
+      ]);
+      expect(first.error).toBeNull();
+      expect(second.error).toBeNull();
+      orgIds.push(first.data!, second.data!);
+      const { data: orgs } = await admin.from("organizations").select("id, trial_plan, ai_credit_balance, ai_credit_purchased, plan").in("id", orgIds);
+      expect(orgs!.filter((o) => o.trial_plan === "pro_ai")).toHaveLength(1);
+      const noTrial = orgs!.find((o) => o.trial_plan === null)!;
+      expect(noTrial).toMatchObject({ ai_credit_balance: 10, plan: "start" });
+      expect((await client.rpc("my_trial_available")).data).toBe(false);
+
+      // A próba nélküli szervezeten a lusta havi jóváírás nem ír dupla, és a napló egyezik az egyenleggel.
+      expect((await admin.rpc("grant_monthly_credits_if_due", { p_org: noTrial.id })).data).toBe(false);
+      const { data: ledger } = await admin.from("credit_ledger").select("delta, reason").eq("organization_id", noTrial.id);
+      expect(ledger!.filter((l) => l.reason === "monthly_grant")).toHaveLength(1);
+      expect(ledger!.reduce((sum, l) => sum + l.delta, 0)).toBe(noTrial.ai_credit_balance + noTrial.ai_credit_purchased);
+
+      // Legfeljebb 3 szervezet.
+      const third = await client.rpc("create_organization", { p_name: "Próba teszt három", p_type: "individual" });
+      expect(third.error).toBeNull();
+      orgIds.push(third.data!);
+      const fourth = await client.rpc("create_organization", { p_name: "Próba teszt négy", p_type: "individual" });
+      expect(fourth.error?.message).toBe("org_limit");
+
+      // Párhuzamos hívásokkal sem léphető át a korlát.
+      await admin.from("organizations").delete().in("id", orgIds.splice(0));
+      const burst = await Promise.all(
+        Array.from({ length: 6 }, (_, i) => client.rpc("create_organization", { p_name: `Próba roham ${i}`, p_type: "individual" })),
+      );
+      orgIds.push(...burst.filter((r) => !r.error).map((r) => r.data!));
+      expect(orgIds).toHaveLength(3);
+      expect(burst.filter((r) => r.error).every((r) => r.error!.message === "org_limit")).toBe(true);
+
+      // A trial_claims kliensről (bejelentkezve és névtelenül) semmilyen művelettel nem érhető el: jogosultsági hiba (42501).
+      for (const c of [client, anon]) {
+        const t = c.from("trial_claims" as never);
+        expect((await t.select("*")).error?.code).toBe("42501");
+        expect((await t.insert({ user_id: userId } as never)).error?.code).toBe("42501");
+        expect((await t.update({ claimed_at: new Date().toISOString() } as never).eq("user_id", userId)).error?.code).toBe("42501");
+        expect((await t.delete().eq("user_id", userId)).error?.code).toBe("42501");
+      }
+    } finally {
+      if (orgIds.length) await admin.from("organizations").delete().in("id", orgIds);
+      await admin.auth.admin.deleteUser(userId);
+      await admin.from("trial_claims" as never).delete().eq("user_id", userId);
+    }
   });
 });
